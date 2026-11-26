@@ -1,1 +1,0 @@
-"""Sentinel scanner entry point."""
