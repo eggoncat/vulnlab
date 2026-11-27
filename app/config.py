@@ -14,4 +14,7 @@ def load_config():
         "VULN_IDOR": vuln("VULN_IDOR"),
         "VULN_XSS": vuln("VULN_XSS"),
         "VULN_WEAK_PW": vuln("VULN_WEAK_PW"),
+        "VULN_HEADERS": vuln("VULN_HEADERS"),
+        "VULN_COOKIES": vuln("VULN_COOKIES"),
+        "VULN_EXPOSED": vuln("VULN_EXPOSED"),
     }
