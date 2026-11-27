@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1>Your profile</h1>
+  <form method="post">
+    <label>Username
+      <input value="{{ g.user['username'] }}" disabled>
+    </label>
+    <label>Full name
+      <input name="full_name" maxlength="100" value="{{ g.user['full_name'] or '' }}">
+    </label>
+    <label>Email
+      <input name="email" type="email" maxlength="120" value="{{ g.user['email'] or '' }}">
+    </label>
+    <button type="submit">Save changes</button>
+  </form>
+{% endblock %}

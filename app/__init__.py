@@ -50,4 +50,8 @@ def create_app(test_config=None):
                 "frame-ancestors 'none'"
             )
         return resp
+
+    from . import profile
+    app.register_blueprint(profile.bp)
+    
     return app
