@@ -33,5 +33,21 @@ def create_app(test_config=None):
 
     from . import search
     app.register_blueprint(search.bp)
-    
+
+    from . import comments
+    app.register_blueprint(comments.bp)
+
+    @app.after_request
+    def set_security_headers(resp):
+        if not app.config["VULN_XSS"]:
+            # FIXED (defence in depth): even if an injection slipped through,
+            # the browser refuses to run inline scripts or load outside scripts.
+            resp.headers["Content-Security-Policy"] = (
+                "default-src 'self'; "
+                "script-src 'self'; "
+                "object-src 'none'; "
+                "base-uri 'none'; "
+                "frame-ancestors 'none'"
+            )
+        return resp
     return app

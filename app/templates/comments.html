@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1>Community comments</h1>
+
+  <form method="post">
+    <label>Comment
+      <textarea name="body" rows="3" maxlength="500" required></textarea>
+    </label>
+    <button type="submit">Post</button>
+  </form>
+
+  {% for c in comments %}
+    <div class="comment">
+      <strong>{{ c['username'] }}</strong>
+      <small>{{ c['created_at'] }}</small>
+      {% if vuln_xss %}
+        {# VULNERABLE (CWE-79): |safe switches off Jinja's escaping, so the browser
+           treats the stored text as real HTML and runs any script in it. #}
+        <p>{{ c['body']|safe }}</p>
+      {% else %}
+        {# FIXED: Jinja escapes < > & " ' so the text is displayed, never executed. #}
+        <p>{{ c['body'] }}</p>
+      {% endif %}
+    </div>
+  {% else %}
+    <p>No comments yet.</p>
+  {% endfor %}
+{% endblock %}
