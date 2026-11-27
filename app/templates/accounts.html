@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1>Your accounts</h1>
+  <table>
+    <tr><th>Account</th><th>Balance</th><th></th></tr>
+    {% for a in accounts %}
+    <tr>
+      <td>{{ a['id'] }}</td>
+      <td>${{ '%.2f'|format(a['balance']) }}</td>
+      <td>
+        <a href="{{ url_for('accounts.view_account', account_id=a['id']) }}">View</a> |
+        <a href="{{ url_for('accounts.transactions', account_id=a['id']) }}">Transactions</a>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  <p><a href="{{ url_for('accounts.transfer') }}">Make a transfer</a></p>
+{% endblock %}

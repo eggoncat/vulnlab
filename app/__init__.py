@@ -28,5 +28,7 @@ def create_app(test_config=None):
         seed()
         print("Database seeded.")
 
-
+    from . import accounts
+    app.register_blueprint(accounts.bp)
+    
     return app

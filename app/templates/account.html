@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1>Account {{ account['id'] }}</h1>
+  <p>Owner: {{ account['full_name'] }} ({{ account['username'] }})</p>
+  <p>Email: {{ account['email'] }}</p>
+  <p>Balance: ${{ '%.2f'|format(account['balance']) }}</p>
+  <p><a href="{{ url_for('accounts.transactions', account_id=account['id']) }}">View transactions</a></p>
+{% endblock %}
