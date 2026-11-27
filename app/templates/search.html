@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1>Find a user</h1>
+  <form method="get">
+    <label>Username <input name="user" value="{{ term }}"></label>
+    <button type="submit">Search</button>
+  </form>
+
+  {% if error %}
+    <p class="flash">{{ error }}</p>
+  {% elif term %}
+    <table>
+      <tr><th>ID</th><th>Username</th><th>Name</th></tr>
+      {% for r in results %}
+      <tr><td>{{ r[0] }}</td><td>{{ r[1] }}</td><td>{{ r[2] }}</td></tr>
+      {% else %}
+      <tr><td colspan="3">No users found.</td></tr>
+      {% endfor %}
+    </table>
+  {% endif %}
+{% endblock %}

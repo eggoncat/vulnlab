@@ -4,6 +4,7 @@
   {% if g.user %}
     <p>Logged in as {{ g.user['username'] }}.</p>
     <p><a href="{{ url_for('accounts.list_accounts') }}">Go to your accounts</a></p>
+    <p><a href="{{ url_for('search.search') }}">Find a user</a></p>
   {% else %}
     <p>Please log in or register.</p>
   {% endif %}

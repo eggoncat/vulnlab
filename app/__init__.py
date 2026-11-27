@@ -30,5 +30,8 @@ def create_app(test_config=None):
 
     from . import accounts
     app.register_blueprint(accounts.bp)
+
+    from . import search
+    app.register_blueprint(search.bp)
     
     return app
