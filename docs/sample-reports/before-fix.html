@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sentinel Security Scan Report</title>
+<style>
+  :root { --bg:#f4f6fb; --surface:#fff; --text:#1c2333; --muted:#6b7489; --border:#e2e6f0; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0f1320; --surface:#181d2f; --text:#e8ebf4; --muted:#98a1b8; --border:#2a3150; }
+  }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+         background:var(--bg); color:var(--text); line-height:1.55; }
+  .wrap { max-width:960px; margin:0 auto; padding:2rem 1.25rem; }
+  h1 { margin:0 0 .25rem; letter-spacing:-.02em; }
+  .meta { color:var(--muted); font-size:.9rem; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:.75rem; margin:1.5rem 0; }
+  .card { background:var(--surface); border:1px solid var(--border); border-top:4px solid var(--c);
+          border-radius:12px; padding:1rem; text-align:center; }
+  .card .n { font-size:2rem; font-weight:800; color:var(--c); }
+  .finding { background:var(--surface); border:1px solid var(--border); border-left:6px solid var(--c);
+             border-radius:12px; padding:1rem 1.25rem; margin:1rem 0; }
+  .badge { display:inline-block; background:var(--c); color:#fff; font-size:.75rem; font-weight:700;
+           padding:.15rem .6rem; border-radius:999px; margin-right:.5rem; }
+  pre { white-space:pre-wrap; word-break:break-word; background:var(--bg); padding:.6rem .75rem;
+        border-radius:8px; margin:.25rem 0 .75rem; }
+  .critical { --c:#b91c1c; } .high { --c:#ea580c; } .medium { --c:#d97706; }
+  .low { --c:#2563eb; } .info { --c:#6b7280; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Security Scan Report</h1>
+  <div class="meta">Target: http://127.0.0.1:55128 &middot; Scanned: 2026-11-27T09:22:53+00:00 &middot; Sentinel 1.0</div>
+
+  <div class="cards">
+
+      <div class="card critical"><div class="n">1</div>Critical</div>
+
+      <div class="card high"><div class="n">2</div>High</div>
+
+      <div class="card medium"><div class="n">4</div>Medium</div>
+
+      <div class="card low"><div class="n">4</div>Low</div>
+
+      <div class="card info"><div class="n">2</div>Info</div>
+
+  </div>
+
+
+
+  <h2>Findings</h2>
+
+    <section class="finding critical">
+      <span class="badge">Critical</span><strong>SQL injection indicator on /search (boolean-based)</strong>
+      <div class="meta">SQLI-BOOLEAN &middot; A03:2021 Injection &middot; CWE-89</div>
+      <p>Input changed the logic of the SQL query: a search that matches nobody returned rows once SQL syntax was added.</p>
+      <strong>Evidence</strong>
+      <pre>A search that should match nothing returned 0 rows; the payload &#39; OR 1=1-- returned 3.</pre>
+      <p><strong>Remediation:</strong> Replace string concatenation with parameterised queries (placeholders), so input is only ever treated as data.</p>
+    </section>
+
+    <section class="finding high">
+      <span class="badge">High</span><strong>Debug information endpoint exposed</strong>
+      <div class="meta">EXPOSED-DEBUG-INFO &middot; A05:2021 Security Misconfiguration &middot; CWE-215</div>
+      <p>/debug/info answered without authentication. Debug, backup and configuration resources should not be reachable in production.</p>
+      <strong>Evidence</strong>
+      <pre>GET /debug/info returned HTTP 200 (136 bytes) with no login.</pre>
+      <p><strong>Remediation:</strong> Remove the endpoint or disable it outside development, and restrict access to administrative paths.</p>
+    </section>
+
+    <section class="finding high">
+      <span class="badge">High</span><strong>Stored XSS: user comments rendered without encoding</strong>
+      <div class="meta">XSS-STORED &middot; A03:2021 Injection &middot; CWE-79</div>
+      <p>A harmless HTML tag submitted as a comment came back as live HTML, so a script submitted the same way would run in every viewer&#39;s browser.</p>
+      <strong>Evidence</strong>
+      <pre>A test comment containing an HTML tag was returned unescaped by GET /comments (one test comment is left in the lab database).</pre>
+      <p><strong>Remediation:</strong> Encode output for the HTML context (template autoescaping), and add a Content-Security-Policy as defence in depth.</p>
+    </section>
+
+    <section class="finding medium">
+      <span class="badge">Medium</span><strong>Cookie &#39;session&#39; is missing the HttpOnly flag</strong>
+      <div class="meta">COOKIE-HTTPONLY &middot; A05:2021 Security Misconfiguration &middot; CWE-1004</div>
+      <p>JavaScript running on the page can read this cookie, so an XSS flaw could steal the session.</p>
+      <strong>Evidence</strong>
+      <pre>Cookie attributes present: path.</pre>
+      <p><strong>Remediation:</strong> Set the HttpOnly attribute on session cookies.</p>
+    </section>
+
+    <section class="finding medium">
+      <span class="badge">Medium</span><strong>Missing Content-Security-Policy header</strong>
+      <div class="meta">HDR-CSP &middot; A05:2021 Security Misconfiguration &middot; CWE-693</div>
+      <p>Without a CSP the browser has no second line of defence if an injection flaw such as XSS exists.</p>
+      <strong>Evidence</strong>
+      <pre>No Content-Security-Policy header in the response to GET /.</pre>
+      <p><strong>Remediation:</strong> Send a restrictive policy, e.g. default-src &#39;self&#39;; script-src &#39;self&#39;; object-src &#39;none&#39;; frame-ancestors &#39;none&#39;.</p>
+    </section>
+
+    <section class="finding medium">
+      <span class="badge">Medium</span><strong>Page can be embedded in a frame (clickjacking)</strong>
+      <div class="meta">HDR-XFO &middot; A05:2021 Security Misconfiguration &middot; CWE-1021</div>
+      <p>Neither X-Frame-Options nor a CSP frame-ancestors directive is set, so another site can load this page in an invisible frame.</p>
+      <strong>Evidence</strong>
+      <pre>No X-Frame-Options header and no frame-ancestors directive.</pre>
+      <p><strong>Remediation:</strong> Send X-Frame-Options: DENY or CSP frame-ancestors &#39;none&#39;.</p>
+    </section>
+
+    <section class="finding medium">
+      <span class="badge">Medium</span><strong>Verbose database error returned for malformed input</strong>
+      <div class="meta">SQLI-ERROR &middot; A03:2021 Injection &middot; CWE-209</div>
+      <p>A single quote in the search box produced a raw database error. This leaks internals and indicates the input reaches the SQL unfiltered.</p>
+      <strong>Evidence</strong>
+      <pre>Input &#39; produced a response containing &#39;Database error&#39; (HTTP 200).</pre>
+      <p><strong>Remediation:</strong> Use parameterised queries, and show generic error messages while logging details server-side.</p>
+    </section>
+
+    <section class="finding low">
+      <span class="badge">Low</span><strong>Cookie &#39;session&#39; has no SameSite restriction</strong>
+      <div class="meta">COOKIE-SAMESITE &middot; A05:2021 Security Misconfiguration &middot; CWE-1275</div>
+      <p>The browser will send this cookie on cross-site requests, which makes cross-site request forgery easier.</p>
+      <strong>Evidence</strong>
+      <pre>Cookie attributes present: path.</pre>
+      <p><strong>Remediation:</strong> Set SameSite=Lax (or Strict) on session cookies.</p>
+    </section>
+
+    <section class="finding low">
+      <span class="badge">Low</span><strong>Missing Referrer-Policy header</strong>
+      <div class="meta">HDR-REFERRER &middot; A05:2021 Security Misconfiguration &middot; CWE-200</div>
+      <p>Full URLs (which can contain identifiers) may leak to other sites through the Referer header.</p>
+      <strong>Evidence</strong>
+      <pre>No Referrer-Policy header in the response.</pre>
+      <p><strong>Remediation:</strong> Send Referrer-Policy: same-origin (or stricter).</p>
+    </section>
+
+    <section class="finding low">
+      <span class="badge">Low</span><strong>Missing X-Content-Type-Options: nosniff</strong>
+      <div class="meta">HDR-XCTO &middot; A05:2021 Security Misconfiguration &middot; CWE-693</div>
+      <p>Browsers may guess content types and treat data as executable content.</p>
+      <strong>Evidence</strong>
+      <pre>X-Content-Type-Options header absent or not &#39;nosniff&#39;.</pre>
+      <p><strong>Remediation:</strong> Send X-Content-Type-Options: nosniff on all responses.</p>
+    </section>
+
+    <section class="finding low">
+      <span class="badge">Low</span><strong>Software version disclosed in the Server header</strong>
+      <div class="meta">VERSION-SERVER &middot; A05:2021 Security Misconfiguration &middot; CWE-200</div>
+      <p>Exact version numbers help an attacker look up known vulnerabilities for that release.</p>
+      <strong>Evidence</strong>
+      <pre>Server: Werkzeug/3.1.9 Python/3.14.8</pre>
+      <p><strong>Remediation:</strong> Remove or genericise the Server header at the web server or reverse proxy.</p>
+    </section>
+
+    <section class="finding info">
+      <span class="badge">Info</span><strong>Cookie &#39;session&#39; is missing the Secure flag</strong>
+      <div class="meta">COOKIE-SECURE &middot; A05:2021 Security Misconfiguration &middot; CWE-614</div>
+      <p>Without Secure, the cookie can be sent over unencrypted HTTP. The lab runs on plain HTTP, so this is informational here.</p>
+      <strong>Evidence</strong>
+      <pre>Cookie attributes present: path.</pre>
+      <p><strong>Remediation:</strong> Serve the site over HTTPS and set the Secure attribute.</p>
+    </section>
+
+    <section class="finding info">
+      <span class="badge">Info</span><strong>Missing Strict-Transport-Security header</strong>
+      <div class="meta">HDR-HSTS &middot; A05:2021 Security Misconfiguration &middot; CWE-319</div>
+      <p>HSTS tells browsers to always use HTTPS for this site. It only applies over HTTPS, so on this plain-HTTP local lab it is informational.</p>
+      <strong>Evidence</strong>
+      <pre>No Strict-Transport-Security header in the response.</pre>
+      <p><strong>Remediation:</strong> When serving over HTTPS, send Strict-Transport-Security: max-age=31536000; includeSubDomains.</p>
+    </section>
+
+
+  <p class="meta">Generated by sentinel_scan for a local, self-owned lab environment.</p>
+</div>
+</body>
+</html>

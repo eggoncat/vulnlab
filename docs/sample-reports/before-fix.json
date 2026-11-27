@@ -1,0 +1,159 @@
+{
+  "tool": "sentinel_scan",
+  "version": "1.0",
+  "target": "http://127.0.0.1:55128",
+  "scanned_at": "2026-11-27T09:22:53+00:00",
+  "summary": {
+    "Critical": 1,
+    "High": 2,
+    "Medium": 4,
+    "Low": 4,
+    "Info": 2
+  },
+  "findings": [
+    {
+      "id": "SQLI-BOOLEAN",
+      "title": "SQL injection indicator on /search (boolean-based)",
+      "severity": "Critical",
+      "owasp": "A03:2021 Injection",
+      "cwe": "CWE-89",
+      "description": "Input changed the logic of the SQL query: a search that matches nobody returned rows once SQL syntax was added.",
+      "evidence": "A search that should match nothing returned 0 rows; the payload ' OR 1=1-- returned 3.",
+      "remediation": "Replace string concatenation with parameterised queries (placeholders), so input is only ever treated as data.",
+      "url": "http://127.0.0.1:55128/search"
+    },
+    {
+      "id": "EXPOSED-DEBUG-INFO",
+      "title": "Debug information endpoint exposed",
+      "severity": "High",
+      "owasp": "A05:2021 Security Misconfiguration",
+      "cwe": "CWE-215",
+      "description": "/debug/info answered without authentication. Debug, backup and configuration resources should not be reachable in production.",
+      "evidence": "GET /debug/info returned HTTP 200 (136 bytes) with no login.",
+      "remediation": "Remove the endpoint or disable it outside development, and restrict access to administrative paths.",
+      "url": "http://127.0.0.1:55128/debug/info"
+    },
+    {
+      "id": "XSS-STORED",
+      "title": "Stored XSS: user comments rendered without encoding",
+      "severity": "High",
+      "owasp": "A03:2021 Injection",
+      "cwe": "CWE-79",
+      "description": "A harmless HTML tag submitted as a comment came back as live HTML, so a script submitted the same way would run in every viewer's browser.",
+      "evidence": "A test comment containing an HTML tag was returned unescaped by GET /comments (one test comment is left in the lab database).",
+      "remediation": "Encode output for the HTML context (template autoescaping), and add a Content-Security-Policy as defence in depth.",
+      "url": "http://127.0.0.1:55128/comments"
+    },
+    {
+      "id": "COOKIE-HTTPONLY",
+      "title": "Cookie 'session' is missing the HttpOnly flag",
+      "severity": "Medium",
+      "owasp": "A05:2021 Security Misconfiguration",
+      "cwe": "CWE-1004",
+      "description": "JavaScript running on the page can read this cookie, so an XSS flaw could steal the session.",
+      "evidence": "Cookie attributes present: path.",
+      "remediation": "Set the HttpOnly attribute on session cookies.",
+      "url": "http://127.0.0.1:55128/login"
+    },
+    {
+      "id": "HDR-CSP",
+      "title": "Missing Content-Security-Policy header",
+      "severity": "Medium",
+      "owasp": "A05:2021 Security Misconfiguration",
+      "cwe": "CWE-693",
+      "description": "Without a CSP the browser has no second line of defence if an injection flaw such as XSS exists.",
+      "evidence": "No Content-Security-Policy header in the response to GET /.",
+      "remediation": "Send a restrictive policy, e.g. default-src 'self'; script-src 'self'; object-src 'none'; frame-ancestors 'none'.",
+      "url": "http://127.0.0.1:55128/"
+    },
+    {
+      "id": "HDR-XFO",
+      "title": "Page can be embedded in a frame (clickjacking)",
+      "severity": "Medium",
+      "owasp": "A05:2021 Security Misconfiguration",
+      "cwe": "CWE-1021",
+      "description": "Neither X-Frame-Options nor a CSP frame-ancestors directive is set, so another site can load this page in an invisible frame.",
+      "evidence": "No X-Frame-Options header and no frame-ancestors directive.",
+      "remediation": "Send X-Frame-Options: DENY or CSP frame-ancestors 'none'.",
+      "url": "http://127.0.0.1:55128/"
+    },
+    {
+      "id": "SQLI-ERROR",
+      "title": "Verbose database error returned for malformed input",
+      "severity": "Medium",
+      "owasp": "A03:2021 Injection",
+      "cwe": "CWE-209",
+      "description": "A single quote in the search box produced a raw database error. This leaks internals and indicates the input reaches the SQL unfiltered.",
+      "evidence": "Input ' produced a response containing 'Database error' (HTTP 200).",
+      "remediation": "Use parameterised queries, and show generic error messages while logging details server-side.",
+      "url": "http://127.0.0.1:55128/search"
+    },
+    {
+      "id": "COOKIE-SAMESITE",
+      "title": "Cookie 'session' has no SameSite restriction",
+      "severity": "Low",
+      "owasp": "A05:2021 Security Misconfiguration",
+      "cwe": "CWE-1275",
+      "description": "The browser will send this cookie on cross-site requests, which makes cross-site request forgery easier.",
+      "evidence": "Cookie attributes present: path.",
+      "remediation": "Set SameSite=Lax (or Strict) on session cookies.",
+      "url": "http://127.0.0.1:55128/login"
+    },
+    {
+      "id": "HDR-REFERRER",
+      "title": "Missing Referrer-Policy header",
+      "severity": "Low",
+      "owasp": "A05:2021 Security Misconfiguration",
+      "cwe": "CWE-200",
+      "description": "Full URLs (which can contain identifiers) may leak to other sites through the Referer header.",
+      "evidence": "No Referrer-Policy header in the response.",
+      "remediation": "Send Referrer-Policy: same-origin (or stricter).",
+      "url": "http://127.0.0.1:55128/"
+    },
+    {
+      "id": "HDR-XCTO",
+      "title": "Missing X-Content-Type-Options: nosniff",
+      "severity": "Low",
+      "owasp": "A05:2021 Security Misconfiguration",
+      "cwe": "CWE-693",
+      "description": "Browsers may guess content types and treat data as executable content.",
+      "evidence": "X-Content-Type-Options header absent or not 'nosniff'.",
+      "remediation": "Send X-Content-Type-Options: nosniff on all responses.",
+      "url": "http://127.0.0.1:55128/"
+    },
+    {
+      "id": "VERSION-SERVER",
+      "title": "Software version disclosed in the Server header",
+      "severity": "Low",
+      "owasp": "A05:2021 Security Misconfiguration",
+      "cwe": "CWE-200",
+      "description": "Exact version numbers help an attacker look up known vulnerabilities for that release.",
+      "evidence": "Server: Werkzeug/3.1.9 Python/3.14.8",
+      "remediation": "Remove or genericise the Server header at the web server or reverse proxy.",
+      "url": "http://127.0.0.1:55128/"
+    },
+    {
+      "id": "COOKIE-SECURE",
+      "title": "Cookie 'session' is missing the Secure flag",
+      "severity": "Info",
+      "owasp": "A05:2021 Security Misconfiguration",
+      "cwe": "CWE-614",
+      "description": "Without Secure, the cookie can be sent over unencrypted HTTP. The lab runs on plain HTTP, so this is informational here.",
+      "evidence": "Cookie attributes present: path.",
+      "remediation": "Serve the site over HTTPS and set the Secure attribute.",
+      "url": "http://127.0.0.1:55128/login"
+    },
+    {
+      "id": "HDR-HSTS",
+      "title": "Missing Strict-Transport-Security header",
+      "severity": "Info",
+      "owasp": "A05:2021 Security Misconfiguration",
+      "cwe": "CWE-319",
+      "description": "HSTS tells browsers to always use HTTPS for this site. It only applies over HTTPS, so on this plain-HTTP local lab it is informational.",
+      "evidence": "No Strict-Transport-Security header in the response.",
+      "remediation": "When serving over HTTPS, send Strict-Transport-Security: max-age=31536000; includeSubDomains.",
+      "url": "http://127.0.0.1:55128/"
+    }
+  ],
+  "notes": []
+}

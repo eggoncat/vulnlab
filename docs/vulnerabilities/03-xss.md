@@ -1,64 +1,75 @@
-# Cross-Site Scripting (Stored XSS)
+# 03. Stored Cross-Site Scripting (XSS)
+
+- **OWASP Top 10 (2021):** A03 Injection
+- **CWE:** CWE-79 (Improper Neutralization of Input During Web Page Generation)
+- **Affected endpoint:** `/comments`
+- **Detected by:** Sentinel's stored-markup indicator, pytest, manual testing
 
 ## What it is
 
-Cross-site scripting (XSS) occurs when untrusted content is rendered as
-executable browser content instead of being displayed as text. In stored XSS,
-the content is saved by the application and runs in the browser of each user
-who later views it. Unlike reflected XSS, it does not require the victim to
-open a crafted link.
+Stored XSS occurs when user-supplied content is saved and later rendered as
+executable browser content. Reflected XSS is returned immediately from a
+request; stored XSS persists and runs for each user who views the content, so
+the victim does not need to open a crafted link.
 
 ## Vulnerable code
 
-The comments page deliberately uses Jinja's `safe` filter on stored user
-input:
+The comments template deliberately disables Jinja's automatic escaping:
 
 ```html
 <p>{{ c['body']|safe }}</p>
 ```
 
-The filter disables Jinja's normal escaping, so the browser interprets the
-comment as HTML. This is the vulnerable branch in
+The vulnerable branch is in
 [`app/templates/comments.html`](../../app/templates/comments.html).
+
+## How I tested it
+
+Sentinel posts a harmless marker such as
+`<b data-sentinel="...">sentinel-test</b>`, then requests `/comments` and
+checks whether the stored marker is returned as live HTML. It does not submit
+or execute a script. In vulnerable mode, the marker is unescaped; with the fix
+enabled, the HTML is escaped and the scanner no longer reports stored XSS.
+Pytest also checks the vulnerable and secure rendering behavior.
 
 ## Risk
 
-Script running in another user's browser runs with that user's access to the
-site. It can change what the page displays, make requests on the user's behalf
-(for example, attempt a transfer), or read data visible on the page.
+Script running in another user's browser has that user's access to the site.
+It can change what the page shows, make same-origin requests on the user's
+behalf (for example, attempt a transfer), or read data visible on the page.
+This lab has no CSRF protection, which is a separate limitation that can
+compound the impact.
 
-## Fix
+## The fix
 
-Use output encoding and leave Jinja's automatic escaping enabled:
+Remove `|safe` and let Jinja escape the stored value:
 
 ```html
 <p>{{ c['body'] }}</p>
 ```
 
-The browser receives encoded text such as `&lt;script&gt;` and displays it
-instead of interpreting it as a script. Jinja does this by default for HTML
-templates; the vulnerability was introduced by deliberately disabling that
-behavior with `|safe`.
+## Why the fix works
 
-Encoding must match the output context. HTML body text, HTML attributes,
-JavaScript, and URLs each have different encoding requirements. If the
-application must accept some HTML, use a maintained HTML sanitizer such as
-`nh3`; do not rely on hand-written blocklists, which are easy to bypass.
+For HTML templates, Jinja escapes output by default. The browser receives
+characters such as `&lt;script&gt;` and displays them as text rather than
+interpreting them as a script. The flaw was introduced by deliberately
+turning that protection off.
+
+Encoding must match the output context: HTML body text, attributes, JavaScript,
+and URLs require different handling. If rich text HTML is a product
+requirement, use a maintained sanitizer such as `nh3`; hand-written
+blocklists are easy to bypass.
 
 ## Defence in depth
 
-In secure mode, the lab also sends a Content Security Policy (CSP) that blocks
-inline scripts and scripts from other origins. This can make a missed
-encoding bug harder to exploit, but CSP is a second layer—not a replacement
-for correct output encoding.
+In secure mode, the app sends a Content Security Policy (CSP) that disallows
+inline scripts and scripts from other origins. This gives the browser a
+second-layer restriction if an encoding bug is missed; it does not make
+unescaped output safe or replace output encoding.
 
-## Known limitations
+## Limitations
 
-The lab does not yet include CSRF protection. This is a separate weakness that
-can compound the impact of browser-based attacks. XSS prevention remains
-necessary; CSRF protections do not replace output encoding.
-
-## Classification
-
-- **OWASP Top 10:** A03:2021 — Injection
-- **CWE-79:** Improper Neutralization of Input During Web Page Generation
+The scanner tests stored markup with a harmless HTML tag, not JavaScript
+execution, and does not cover every reflected or DOM-based XSS context. The
+lab does not yet implement CSRF protection; preventing XSS is still necessary,
+since CSRF controls do not replace output encoding.

@@ -1,0 +1,38 @@
+{
+  "tool": "sentinel_scan",
+  "version": "1.0",
+  "target": "http://127.0.0.1:52871",
+  "scanned_at": "2026-11-27T09:22:56+00:00",
+  "summary": {
+    "Critical": 0,
+    "High": 0,
+    "Medium": 0,
+    "Low": 0,
+    "Info": 2
+  },
+  "findings": [
+    {
+      "id": "COOKIE-SECURE",
+      "title": "Cookie 'session' is missing the Secure flag",
+      "severity": "Info",
+      "owasp": "A05:2021 Security Misconfiguration",
+      "cwe": "CWE-614",
+      "description": "Without Secure, the cookie can be sent over unencrypted HTTP. The lab runs on plain HTTP, so this is informational here.",
+      "evidence": "Cookie attributes present: httponly, path, samesite.",
+      "remediation": "Serve the site over HTTPS and set the Secure attribute.",
+      "url": "http://127.0.0.1:52871/login"
+    },
+    {
+      "id": "HDR-HSTS",
+      "title": "Missing Strict-Transport-Security header",
+      "severity": "Info",
+      "owasp": "A05:2021 Security Misconfiguration",
+      "cwe": "CWE-319",
+      "description": "HSTS tells browsers to always use HTTPS for this site. It only applies over HTTPS, so on this plain-HTTP local lab it is informational.",
+      "evidence": "No Strict-Transport-Security header in the response.",
+      "remediation": "When serving over HTTPS, send Strict-Transport-Security: max-age=31536000; includeSubDomains.",
+      "url": "http://127.0.0.1:52871/"
+    }
+  ],
+  "notes": []
+}

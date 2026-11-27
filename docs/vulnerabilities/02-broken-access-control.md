@@ -1,55 +1,80 @@
-# Broken Access Control: Insecure Direct Object Reference
+# 02. Broken Access Control (IDOR)
+
+- **OWASP Top 10 (2021):** A01 Broken Access Control
+- **CWE:** CWE-639 (Authorization Bypass Through User-Controlled Key)
+- **Affected endpoints:** `/account/<account_id>`, `/account/<account_id>/transactions`
+- **Detected by:** Two-user pytest cases and manual testing; not detected by Sentinel's black-box checks
 
 ## What it is
 
-An insecure direct object reference (IDOR) occurs when an application uses a
-user-controlled identifier to find a resource but does not check whether the
-current user is allowed to access it. In this lab, a logged-in user can request
-an account by its numeric ID.
+An insecure direct object reference (IDOR) happens when an application uses an
+identifier supplied by the user to select an object but fails to check whether
+that user is allowed to access it. The account ID is not a permission: the
+server must enforce ownership on each request.
 
 ## Vulnerable code
 
-The vulnerable path returns the account found by ID without checking that the
-account belongs to the logged-in user:
+The account is looked up by ID. In vulnerable mode, the helper returns it
+without comparing its owner to the logged-in user:
 
 ```python
 account = get_db().execute(
-    "SELECT id, balance, user_id FROM accounts WHERE id = ?",
+    "SELECT a.id, a.balance, a.user_id, u.username, u.full_name, u.email "
+    "FROM accounts a JOIN users u ON u.id = a.user_id "
+    "WHERE a.id = ?",
     (account_id,),
 ).fetchone()
-return account  # No ownership check
+
+if current_app.config["VULN_IDOR"]:
+    return account  # No ownership check
 ```
 
-In the lab, this behavior is enabled by `VULN_IDOR` in
+The route and shared lookup are in
 [`app/accounts.py`](../../app/accounts.py).
+
+## How I tested it
+
+I logged in as Alice and requested Bob's seeded account by changing the URL
+from `/account/1001` to `/account/1002`. Vulnerable mode returned the other
+account; secure mode returned `404`. The transactions route uses the same
+lookup, so it receives the same ownership check. Pytest exercises the behavior
+with separate users.
 
 ## Risk
 
-Any logged-in user can change the ID in the URL, such as `/account/1001`, to
-read another user's personal and financial data. The same authorization
-failure can expose associated account information through other endpoints.
+Any logged-in user who can obtain another account ID can read that user's
+personal and financial data, including account details and transactions. This
+can expose private records even when the attacker has a valid account of their
+own.
 
-## Fix
+## The fix
 
-On every request for an account, the backend must compare its `user_id` with
-the authenticated user's ID from the session and deny access when they differ:
+Compare the account owner with the authenticated user's ID on every request:
 
 ```python
 if account["user_id"] != g.user["id"]:
     abort(404)
 ```
 
-The lab applies this check in the shared account lookup used by both the
-account and transactions routes. Returning `404` also avoids confirming
-whether another user's account ID exists.
+The shared helper applies this check to both account and transactions pages.
 
-Using random, unguessable identifiers such as UUIDs instead of sequential IDs
-like `1001` and `1002` can make enumeration harder, but it does not fix missing
-authorization. IDs can be observed or obtained in other ways. Enforce
-ownership checks on every request; unpredictable IDs are only an optional
-additional layer.
+## Why the fix works
 
-## Classification
+The server uses the session identity as the authorization source and denies a
+request when the selected account belongs to someone else. Returning `404`
+instead of `403` makes an unauthorized account look like a nonexistent one,
+so the response does not confirm whether that ID is valid.
 
-- **OWASP Top 10:** A01:2021 — Broken Access Control
-- **CWE-639:** Authorization Bypass Through User-Controlled Key
+## Defence in depth
+
+Random, unguessable identifiers such as UUIDs can make enumeration harder, but
+they do not fix the authorization flaw. IDs can be observed, leaked, or
+otherwise obtained. Server-side ownership checks are the real fix; opaque IDs
+are only an optional extra layer.
+
+## Limitations
+
+Sentinel does not try to infer account ownership from black-box responses, so
+this issue is covered by two-user tests and manual verification instead. The
+lab demonstrates account ownership checks, not a full role or permission
+system.
