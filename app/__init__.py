@@ -19,4 +19,14 @@ def create_app(test_config=None):
     def health():
         return {"status": "ok"}
 
+    from . import auth
+    app.register_blueprint(auth.bp)
+
+    @app.cli.command("seed-db")
+    def seed_db_command():
+        from .seed import seed
+        seed()
+        print("Database seeded.")
+
+
     return app

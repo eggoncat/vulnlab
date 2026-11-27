@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>FakeBank</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <nav>
+    <a href="{{ url_for('auth.index') }}">FakeBank</a>
+    {% if g.user %}
+      <span>{{ g.user['username'] }}</span>
+      <form method="post" action="{{ url_for('auth.logout') }}">
+        <button type="submit">Log out</button>
+      </form>
+    {% else %}
+      <a href="{{ url_for('auth.login') }}">Log in</a>
+      <a href="{{ url_for('auth.register') }}">Register</a>
+    {% endif %}
+  </nav>
+  <p class="banner">Intentionally vulnerable lab app. Fake money only.</p>
+  {% for message in get_flashed_messages() %}
+    <div class="flash">{{ message }}</div>
+  {% endfor %}
+  <main>{% block content %}{% endblock %}</main>
+</body>
+</html>

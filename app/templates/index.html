@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1>Welcome to FakeBank</h1>
+  {% if g.user %}
+    <p>Logged in as {{ g.user['username'] }}.</p>
+  {% else %}
+    <p>Please log in or register.</p>
+  {% endif %}
+{% endblock %}
